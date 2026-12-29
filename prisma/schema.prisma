@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  username     String       @unique
+  passwordHash String
+  name         String
+  role         String       @default("CONTINGENTE") // ADMIN | CONTINGENTE | PESSOAL
+  active       Boolean      @default(true)
+  aditamentos  Aditamento[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model SystemConfig {
+  id              String   @id @default("default")
+  orgLine1        String   @default("EXÉRCITO BRASILEIRO")
+  orgLine2        String   @default("CMSE - 2ª RM")
+  orgLine3        String   @default("HOSPITAL MILITAR DE ÁREA DE SÃO PAULO")
+  orgLine4        String   @default("(Hospital Militar de 3ª CL São Paulo / 1890)")
+  city            String   @default("SÃO PAULO")
+  defaultPreamble String   @default("PARA CONHECIMENTO DESTE CONTINGENTE E DEVIDA EXECUÇÃO, PUBLICO O SEGUINTE:")
+  commanderName   String   @default("RAFAEL FIORILLO")
+  commanderRank   String   @default("Maj Inf")
+  commanderRole   String   @default("Comandante do Contingente")
+  biAnchorNumber  Int      @default(235)
+  biAnchorDate    String   @default("2026-12-28")
+  adtSuffix       String   @default("CONTG")
+  updatedAt       DateTime @updatedAt
+}
+
+model Section {
+  id              String            @id @default(cuid())
+  code            String            @unique
+  name            String            @unique
+  color           String            @default("#4A5D23")
+  description     String?
+  maxOnDutyPerDay Int?              // Limite máximo de militares desta seção de serviço no mesmo dia (ex: FUSEX = 2)
+  militaries      MilitarySection[]
+  dutyRoles       DutyRole[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Military {
+  id          String            @id @default(cuid())
+  rank        String            // Ex: 3º SGT, CB, SD EP, SD EV
+  fullName    String
+  warName     String            // Nome de guerra exibido nas tabelas do ADT
+  boldIndices String            @default("[]") // JSON array de índices de palavras em negrito no fullName para SISBOL
+  status          String            @default("ATIVO") // ATIVO | FERIAS | BAIXADO | IMPEDIDO | DISPENSADO | MISSAO
+  statusNotes     String?
+  workSector           String?           // Setor de trabalho (regra: máx 1 militar do mesmo setor por dia)
+  weekendOnly          Boolean           @default(false) // Exceção: só pode tirar serviço em fins de semana/feriados
+  priorityRoleIds      String            @default("[]") // JSON array de DutyRole IDs com prioridade
+  restrictedRoleIds    String            @default("[]") // JSON array de DutyRole IDs exclusivos (comportamento)
+  restrictedDutiesLeft Int?              // Opcional: válido pelos próximos N serviços
+  sections             MilitarySection[]
+  assignments DutyAssignment[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([warName])
+  @@index([status])
+}
+
+model MilitarySection {
+  militaryId String
+  sectionId  String
+  military   Military @relation(fields: [militaryId], references: [id], onDelete: Cascade)
+  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@id([militaryId, sectionId])
+}
+
+model DutyRole {
+  id                         String           @id @default(cuid())
+  code                       String           @unique
+  name                       String
+  shortName                  String?
+  sectionId                  String?
+  section                    Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  block                      String           // PARADA_DIARIA | GUARDA_HMASP | NAO_ENTRAM_EM_FORMA | APOIO_EXTRA
+  weekendBlock               String?          // Override de bloco para fins de semana / feriados
+  displayLayout              String           @default("SINGLE") // SINGLE | THREE_COL | INLINE_LIST
+  maxSlots                   Int              @default(1)
+  sortOrder                  Int              @default(0)
+  weekendSortOrder           Int?
+  weekdayOnly                Boolean          @default(false)
+  defaultFixedText           String?          // Ex: "A CARGO DA 1ª SEÇÃO"
+  allowedRanks               String           @default("[]") // JSON array de Postos/Graduações permitidos (ex: ["SD EV","SD EP"])
+  isGuardMaintenanceEligible Boolean          @default(false)
+  active                     Boolean          @default(true)
+  assignments                DutyAssignment[]
+  createdAt                  DateTime         @default(now())
+  updatedAt                  DateTime         @updatedAt
+}
+
+model DutyAssignment {
+  id         String    @id @default(cuid())
+  date       String    // Formato YYYY-MM-DD (sem drift de fuso horário)
+  dutyRoleId String
+  dutyRole   DutyRole  @relation(fields: [dutyRoleId], references: [id], onDelete: Cascade)
+  slotIndex  Int       @default(0)
+  militaryId String?
+  military   Military? @relation(fields: [militaryId], references: [id], onDelete: SetNull)
+  customText String?   // Ex: "A CARGO DO 2º BSUP", "A CARGO DA BASE ADM"
+  isDraft    Boolean   @default(false) // true = Pré-escala, false = Escala Definitiva
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([date, dutyRoleId, slotIndex])
+  @@index([date])
+  @@index([militaryId])
+}
+
+model DayMeta {
+  date        String   @id // YYYY-MM-DD
+  isHoliday   Boolean  @default(false)
+  holidayName String?
+  published   Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model Aditamento {
+  id               String   @id @default(cuid())
+  number           String   // Ex: 234-26-CONTG
+  biNumber         String   // Ex: 234
+  customHeaderLine String?  // Override opcional da linha "ADITAMENTO NR ... AO BI NR ..."
+  publicationDate  String   // YYYY-MM-DD
+  startDate        String   // YYYY-MM-DD
+  endDate          String   // YYYY-MM-DD
+  part2Instruction String   @default("S/A")
+  part3General     String   @default("S/A")
+  part4Justice     String   @default("S/A")
+  status           String   @default("RASCUNHO") // RASCUNHO | PUBLICADO
+  createdById      String?
+  createdBy        User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([startDate, endDate])
+  @@index([status])
+}

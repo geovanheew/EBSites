@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-olive-50: #f6f8f1;
+  --color-olive-100: #e9eedd;
+  --color-olive-200: #d3debe;
+  --color-olive-300: #b3c693;
+  --color-olive-400: #90aa68;
+  --color-olive-500: #6f8b46;
+  --color-olive-600: #556d33;
+  --color-olive-700: #435629;
+  --color-olive-800: #374623;
+  --color-olive-900: #2f3b20;
+  --color-olive-950: #171f0e;
+}
+
+:root {
+  --bg-page: #f3f4f6;
+  --bg-mica: #eef0ee;
+  --bg-card: #ffffff;
+  --text-main: #181a18;
+}
+
+.dark {
+  --bg-page: #181a19;
+  --bg-mica: #141615;
+  --bg-card: #212422;
+  --text-main: #f3f4f6;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: "Segoe UI Variable", "Segoe UI", var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Windows 11 / Fluent subtle elevation */
+.fluent-card {
+  background-color: var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+}
+
+.dark .fluent-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.fluent-mica {
+  background-color: rgba(243, 245, 243, 0.84);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.dark .fluent-mica {
+  background-color: rgba(24, 27, 25, 0.84);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Official Military Document Print Styles (A4) */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 14mm 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .adt-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .adt-day-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
